@@ -1,13 +1,13 @@
 import { Link } from "react-router";
+import { formatDate } from "../../../shared/client/format";
 import { useLoad } from "../../../shared/client/use-load";
-import { ButtonLink } from "../../../shared/ui/Button";
+import { ButtonLink } from "../../../shared/ui/ButtonLink";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Loaded } from "../../../shared/ui/Loaded";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { notesApi } from "../api";
 import { notesPaths } from "../paths";
 import type { Note } from "../types";
-import { formatDate } from "./format-date";
 
 export function NotesListScreen() {
   const notes = useLoad(notesApi.list, "all");

@@ -6,6 +6,15 @@
 
 ## Adding a feature
 
+A feature that stores records is made with the `create_feature` tool, not by hand. Give it the plural name, the singular name and the fields (name, type, required). It writes `features/<name>/` from fixed templates and adds the feature to both lists in `app/`. `features/notes` is exactly what the tool writes for a title and a body.
+
+- Field types: `text`, `longText`, `number`, `date`, `email`, `yesNo`.
+- The first field names each record in lists and headings. It must be a required `text` field.
+- Each field's label is made from its name (`creditLimit` becomes "Credit limit") and lives in the feature's `labels.ts`.
+- Edit the written files afterwards only for behaviour the fields cannot describe.
+
+A feature that stores nothing, or does not fit that shape, is written by hand:
+
 1. Create `features/<name>/` with the same files as `features/notes/`.
 2. Export a `ServerFeature` from `index.ts` and add it to `app/features.server.ts`. That creates its tables and mounts its routes at `/api/<name>`.
 3. Export a `ClientFeature` from `client.ts` and add it to `app/features.client.ts`. That adds its screens and its navigation link.
@@ -15,14 +24,14 @@
 - Screens are React components. The platform compiles `app/client.tsx` and everything it imports into `/app/client.js`. There is no build step to run and no JSX setup to change.
 - Use `Link` and `useNavigate` from `react-router` for navigation, with root-relative paths such as `/notes/3`.
 - Load data with `useLoad` and show it with `Loaded`. Call the server only through the feature's `api.ts`, which uses `callApi` from `shared/client/http.ts`. Never call `fetch` with a hard-coded path: previews run under a path prefix that `callApi` handles.
-- Build screens from the components in `shared/ui/` before writing new markup. Add new shared components there.
+- Build screens from the components in `shared/ui/` before writing new markup: `FormFields` shows a form's inputs from a list of fields, and `DetailList` shows a record's values. Add new shared components there.
 - Checks run on the server. A failed save answers 422 with `{ errors }`, and the form shows each message under its field.
 
 ## Data
 
 - Storage is the app's own SQLite database, passed in as `db` (`shared/db.ts`). Run one statement per `db.exec` call.
 - `migrate` runs on every start. Use `CREATE TABLE IF NOT EXISTS`.
-- Check input with a Zod schema in `data.ts`. Do not declare databases, KV, R2 or Durable Objects in `wrangler.jsonc`.
+- Check input with a Zod schema in `data.ts`, built from the checks in `shared/fields.ts` (`requiredText`, `optionalNumber`, `yesNo` and the rest). Do not declare databases, KV, R2 or Durable Objects in `wrangler.jsonc`.
 
 ## Tests
 

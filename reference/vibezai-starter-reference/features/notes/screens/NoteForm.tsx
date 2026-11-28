@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { Button, ButtonLink } from "../../../shared/ui/Button";
-import { TextArea, TextField } from "../../../shared/ui/Field";
+import { Button } from "../../../shared/ui/Button";
+import { ButtonLink } from "../../../shared/ui/ButtonLink";
+import { FormFields, type FormField } from "../../../shared/ui/FormFields";
 import { PageHeader } from "../../../shared/ui/PageHeader";
+import { noteLabels } from "../labels";
 import { notesPaths } from "../paths";
 import type { NoteDraft, NoteErrors, SaveNoteResult } from "../types";
 
@@ -13,6 +15,11 @@ interface NoteFormProps {
   cancelTo: string;
   save: (draft: NoteDraft) => Promise<SaveNoteResult>;
 }
+
+const FIELDS: readonly FormField<NoteDraft>[] = [
+  { name: "title", label: noteLabels.title, kind: "text" },
+  { name: "body", label: noteLabels.body, kind: "longText" },
+];
 
 /** The note form, shared by the new and edit screens. Opens the saved note when saving succeeds. */
 export function NoteForm({ heading, initial, cancelTo, save }: NoteFormProps) {
@@ -33,21 +40,8 @@ export function NoteForm({ heading, initial, cancelTo, save }: NoteFormProps) {
   return (
     <>
       <PageHeader title={heading} />
-      <form className="form" onSubmit={submit}>
-        <TextField
-          name="title"
-          label="Title"
-          value={draft.title}
-          error={errors.title}
-          onChange={(title) => setDraft({ ...draft, title })}
-        />
-        <TextArea
-          name="body"
-          label="Note"
-          value={draft.body}
-          error={errors.body}
-          onChange={(body) => setDraft({ ...draft, body })}
-        />
+      <form className="form" noValidate onSubmit={submit}>
+        <FormFields fields={FIELDS} draft={draft} errors={errors} onChange={setDraft} />
         <div className="actions">
           <Button type="submit" kind="primary" disabled={saving}>
             Save
