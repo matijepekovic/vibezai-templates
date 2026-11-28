@@ -11,6 +11,7 @@ A valid template must have:
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from typing import Dict, List, Any, Optional
@@ -70,6 +71,27 @@ def is_valid_template(template_dir: Path) -> bool:
         return False
     
     return True
+
+
+# Names this short turn up inside unrelated package names ("ky" in "kysely"),
+# so they must match a whole part of the name.
+SHORT_PATTERN_LENGTH = 3
+
+
+def matches_framework(pattern: str, dependency: str) -> bool:
+    """
+    Tell whether a dependency name counts as a use of a framework pattern.
+
+    Args:
+        pattern: Framework name to look for
+        dependency: Lowercase package name from package.json
+
+    Returns:
+        True when the dependency belongs to that framework
+    """
+    if len(pattern) > SHORT_PATTERN_LENGTH:
+        return pattern in dependency
+    return pattern in re.split(r"[^a-z0-9]+", dependency)
 
 
 def extract_frameworks(package_json_path: Path) -> List[str]:
@@ -199,7 +221,7 @@ def extract_frameworks(package_json_path: Path) -> List[str]:
     detected_frameworks = []
     for dep in all_deps:
         for pattern in framework_patterns:
-            if pattern in dep.lower():
+            if matches_framework(pattern, dep.lower()):
                 if pattern not in detected_frameworks:
                     detected_frameworks.append(pattern)
                 break
