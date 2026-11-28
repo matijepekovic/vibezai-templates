@@ -7,7 +7,7 @@ import type { ServerFeature } from "../shared/feature";
 export function createServer(db: Database, features: readonly ServerFeature[]): Hono<AuthEnv> {
   const server = new Hono<AuthEnv>();
 
-  server.use(requireUser);
+  server.use(requireUser(db));
   for (const feature of features) {
     feature.migrate(db);
     server.route(`/api/${feature.name}`, feature.routes(db));

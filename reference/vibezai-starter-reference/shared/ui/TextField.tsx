@@ -4,7 +4,7 @@ interface TextFieldProps {
   name: string;
   label: string;
   value: string;
-  type?: "text" | "email" | "number" | "date";
+  type?: "text" | "email" | "number" | "date" | "password";
   error?: string;
   onChange: (value: string) => void;
 }

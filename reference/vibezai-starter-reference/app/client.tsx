@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { AuthGate } from "../auth/client";
 import { basePath } from "../shared/client/http";
 import { clientFeatures } from "./features.client";
 import { buildScreenRoutes } from "./screen-routes";
@@ -8,5 +9,9 @@ const router = createBrowserRouter(buildScreenRoutes(clientFeatures), { basename
 const root = document.getElementById("root");
 
 if (root) {
-  createRoot(root).render(<RouterProvider router={router} />);
+  createRoot(root).render(
+    <AuthGate>
+      <RouterProvider router={router} />
+    </AuthGate>,
+  );
 }

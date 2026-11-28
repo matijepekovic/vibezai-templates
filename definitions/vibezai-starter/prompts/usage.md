@@ -27,6 +27,13 @@ A feature that stores nothing, or does not fit that shape, is written by hand:
 - Build screens from the components in `shared/ui/` before writing new markup: `FormFields` shows a form's inputs from a list of fields, and `DetailList` shows a record's values. Add new shared components there.
 - Checks run on the server. A failed save answers 422 with `{ errors }`, and the form shows each message under its field.
 
+## Sign-in
+
+- Every app has sign-in, built on Better Auth and kept in `auth/`. The first person to sign up owns the app, and after that sign-up is closed.
+- `requireUser` runs before every feature route. A route reads the user with `c.get("user")`; a screen reads it with `useSignedIn()` from `auth/client`.
+- To let more people join, set `ANYONE_CAN_SIGN_UP` in `auth/settings.ts` to `true`, and store the user's id on every record so each person sees only their own.
+- Never write password, session or cookie code. Change sign-in only in `auth/server/accounts.ts`.
+
 ## Data
 
 - Storage is the app's own SQLite database, passed in as `db` (`shared/db.ts`). Run one statement per `db.exec` call.
@@ -35,11 +42,12 @@ A feature that stores nothing, or does not fit that shape, is written by hand:
 
 ## Tests
 
-- Server tests use `createMemoryDatabase()` from `shared/testing/memory-db.ts`. Test the logic directly and the routes with `routes.request(path)`.
-- Screen tests start with `// @vitest-environment jsdom`, stub `fetch`, and render the feature's screens in a memory router.
+- Server tests use `createMemoryDatabase()` from `shared/testing/memory-db.ts`. Test the logic directly and the routes with `routes.request(path)`. A test that calls the whole server signs up first with `signUp(server)` from `shared/testing/sign-up.ts` and sends the cookie it returns.
+- Screen tests start with `// @vitest-environment jsdom`, stub `fetch` with `stubApi` from `shared/testing/stub-api.ts`, and render the feature's screens in a memory router.
 - `bun run test`, `bun run typecheck` and `bun run lint` must pass.
 
 ## Do not change
 
-- `RULES.md`, `wrangler.jsonc`, the `tsconfig.*.json` files, `vitest.config.ts`, `eslint.config.js`, `app/index.ts`, `public/index.html`, `shared/db.ts`, `shared/client/http.ts`, `shared/testing/memory-db.ts`
+- `RULES.md`, `wrangler.jsonc`, the `tsconfig.*.json` files, `vitest.config.ts`, `eslint.config.js`, `app/index.ts`, `public/index.html`, `shared/db.ts`, `shared/client/http.ts`, everything in `shared/testing/`, `auth/server/sqlite-dialect.ts`, `auth/server/secret.ts`
+- The versions of `better-auth`, `kysely` and `zod` in `package.json`. The platform installs one version of each package, and sign-in needs these.
 - Dependencies: only pure JavaScript packages. Nothing that needs a build step, install script or binary file.

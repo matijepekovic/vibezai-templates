@@ -4,7 +4,7 @@ import { optionalLongText, requiredText } from "../../shared/fields";
 import { noteLabels } from "./labels";
 import type { Note, NoteInput } from "./types";
 
-export const noteInputSchema: z.ZodType<NoteInput, z.ZodTypeDef, unknown> = z.object({
+export const noteInputSchema: z.ZodType<NoteInput, unknown> = z.object({
   title: requiredText(noteLabels.title),
   body: optionalLongText(noteLabels.body),
 });

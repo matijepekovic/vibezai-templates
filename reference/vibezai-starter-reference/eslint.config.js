@@ -12,15 +12,25 @@ const SERVER_CODE = {
     "hono/*",
     "zod",
     "cloudflare:*",
-    "**/auth",
+    "better-auth",
+    "better-auth/*",
+    "kysely",
+    "**/auth/server/*",
+    "**/auth/settings",
     "**/shared/db",
     "**/shared/feature",
     "**/shared/fields",
     "**/shared/json",
     "**/shared/validation",
+    "./index",
+    "./server/*",
+    "./settings",
     "./data",
     "./logic",
     "./routes",
+    "../index",
+    "../server/*",
+    "../settings",
     "../data",
     "../logic",
     "../routes",
@@ -35,10 +45,19 @@ const SERVER_FEATURE_INDEX = {
   message: "Browser code imports a feature through its client.ts, not its index.ts.",
 };
 
+const SERVER_AUTH_INDEX = {
+  regex: "(^|/)auth(/index)?$",
+  allowTypeImports: true,
+  message: "Browser code imports sign-in through auth/client.ts, not auth/index.ts.",
+};
+
 const BROWSER_FILES = [
   "**/*.tsx",
   "app/features.client.ts",
   "shared/client/**",
+  "auth/client.ts",
+  "auth/api.ts",
+  "auth/screens/**",
   "features/*/client.ts",
   "features/*/api.ts",
   "features/*/paths.ts",
@@ -61,7 +80,7 @@ export default tseslint.config(
   {
     files: BROWSER_FILES,
     rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [FEATURE_INTERNALS, SERVER_CODE, SERVER_FEATURE_INDEX] }],
+      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [FEATURE_INTERNALS, SERVER_CODE, SERVER_FEATURE_INDEX, SERVER_AUTH_INDEX] }],
     },
   },
   {
