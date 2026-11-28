@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubApi } from "../../../shared/testing/stub-api";
 import { notesScreens } from "../client";
 import type { Note } from "../types";
 
@@ -12,24 +13,6 @@ const NOTE: Note = {
   createdAt: 0,
   updatedAt: 86_400_000,
 };
-
-interface StubbedReply {
-  status: number;
-  body?: unknown;
-}
-
-/** Answers each `fetch` call with the reply registered for its "METHOD path". */
-function stubApi(replies: Record<string, StubbedReply>) {
-  const calls: string[] = [];
-  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    const key = `${init?.method ?? "GET"} ${url}`;
-    calls.push(key);
-    const reply = replies[key] ?? { status: 404, body: { error: "Not found" } };
-    const text = reply.body === undefined ? null : JSON.stringify(reply.body);
-    return new Response(text, { status: reply.status });
-  });
-  return calls;
-}
 
 function openScreen(path: string) {
   const routes = notesScreens.screens.map(({ path: routePath, screen: Screen }) => ({

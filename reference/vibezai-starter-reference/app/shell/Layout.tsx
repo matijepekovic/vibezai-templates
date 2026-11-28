@@ -1,14 +1,18 @@
 import { useEffect } from "react";
 import { Link, Outlet } from "react-router";
+import { useSignedIn } from "../../auth/client";
 import type { ClientFeature } from "../../shared/client/feature";
+import { Button } from "../../shared/ui/Button";
 import { APP_NAME } from "../app-name";
 
 interface LayoutProps {
   features: readonly ClientFeature[];
 }
 
-/** The page shell around every screen: navigation, content area and footer. */
+/** The page shell around every screen: navigation, who is signed in, content area and footer. */
 export function Layout({ features }: LayoutProps) {
+  const { user, signOut } = useSignedIn();
+
   useEffect(() => {
     document.title = APP_NAME;
   }, []);
@@ -24,6 +28,10 @@ export function Layout({ features }: LayoutProps) {
             {feature.title}
           </Link>
         ))}
+        <span className="account">
+          {user.name}
+          <Button onClick={signOut}>Sign out</Button>
+        </span>
       </nav>
       <main>
         <Outlet />

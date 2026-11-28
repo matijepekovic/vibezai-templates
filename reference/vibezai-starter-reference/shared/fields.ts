@@ -88,6 +88,6 @@ function isDate(text: string): boolean {
 function toNumber(text: string, label: string, context: z.RefinementCtx): number {
   const value = Number(text);
   if (Number.isFinite(value)) return value;
-  context.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be a number.` });
+  context.addIssue({ code: "custom", message: `${label} must be a number.` });
   return z.NEVER;
 }
