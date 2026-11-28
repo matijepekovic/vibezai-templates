@@ -15,6 +15,7 @@ const SERVER_CODE = {
     "**/auth",
     "**/shared/db",
     "**/shared/feature",
+    "**/shared/fields",
     "**/shared/json",
     "**/shared/validation",
     "./data",
@@ -41,6 +42,7 @@ const BROWSER_FILES = [
   "features/*/client.ts",
   "features/*/api.ts",
   "features/*/paths.ts",
+  "features/*/screens/**",
 ];
 
 export default tseslint.config(

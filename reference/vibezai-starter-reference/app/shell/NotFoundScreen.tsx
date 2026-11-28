@@ -1,4 +1,4 @@
-import { ButtonLink } from "../../shared/ui/Button";
+import { ButtonLink } from "../../shared/ui/ButtonLink";
 import { PageHeader } from "../../shared/ui/PageHeader";
 
 export function NotFoundScreen() {

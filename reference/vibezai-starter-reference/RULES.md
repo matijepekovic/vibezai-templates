@@ -27,6 +27,7 @@ Every feature folder has the same files. `features/notes` is the finished exampl
 index.ts       Server public file: the only file other server code may import
 client.ts      Browser public file: the only file other browser code may import
 types.ts       Shapes used by both sides. Types only, no code that runs
+labels.ts      Both sides: the label of each field, in one place
 data.ts        Server: Zod schema, table and SQL
 logic.ts       Server: rules and operations, no HTTP
 routes.ts      Server: JSON routes, mounted at /api/<name>
@@ -47,8 +48,8 @@ screens/       Browser: one React screen per file, plus its tests
 
 ## Server code never goes in the browser (lint)
 
-- Browser files are every `.tsx` file, a feature's `client.ts`, `api.ts` and `paths.ts`, `shared/client/` and `app/features.client.ts`.
-- Browser files never import `data.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `auth/`, `shared/db.ts`, `shared/feature.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod` or `cloudflare:*`. They may use `import type`.
+- Browser files are every `.tsx` file, a feature's `client.ts`, `api.ts`, `paths.ts` and `screens/`, `shared/client/` and `app/features.client.ts`.
+- Browser files never import `data.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `auth/`, `shared/db.ts`, `shared/feature.ts`, `shared/fields.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod` or `cloudflare:*`. They may use `import type`.
 - The browser talks to the server only through the feature's `api.ts`, which uses `callApi`. Never call `fetch` with a hard-coded path: previews run under a path prefix that `callApi` handles.
 - The server decides what is valid. A rejected save answers 422 with `{ errors }`, and the form shows each message under its field.
 - Keys and secrets never go in browser code or in any committed file.
@@ -91,13 +92,13 @@ screens/       Browser: one React screen per file, plus its tests
 ### Design
 - Each file has one job: `data.ts` stores, `logic.ts` decides, `routes.ts` speaks HTTP, `api.ts` calls the server, screens show things.
 - `logic.ts` knows nothing about HTTP. `routes.ts` holds no business rules. Screens hold no rules beyond what to show.
-- Reuse before writing: `shared/ui/`, `useLoad`, `Loaded`, `callApi`, and the notes feature's patterns.
+- Reuse before writing: `shared/ui/`, the field checks in `shared/fields.ts`, `useLoad`, `Loaded`, `callApi`, and the notes feature's patterns.
 - Pass in what a function depends on (`db`, `now`) instead of reaching for globals, so tests can swap it.
 - Add an npm package only when the starter cannot do the job, and only a pure JavaScript one.
 
 ### Objects and data
 - Data shapes are plain types in `types.ts`. Services are plain objects returned by a `create...` function. `App` is the only class.
-- Check every input once, at the edge, with the Zod schema in `data.ts`. Past that point, trust the type.
+- Check every input once, at the edge, with the Zod schema in `data.ts`, built from the checks in `shared/fields.ts`. Past that point, trust the type.
 - Expected failures are results, not exceptions: `{ ok: false, errors }` for a rejected save, `undefined` for a missing record. Throw only for bugs.
 - No `any` (lint). Use `unknown` and narrow it.
 - Never change an argument in place. Return a new value.

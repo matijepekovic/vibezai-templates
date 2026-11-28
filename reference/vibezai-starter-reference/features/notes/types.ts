@@ -12,9 +12,14 @@ export interface Note extends NoteInput {
 }
 
 /** What a person typed into the note form, before it is checked. */
-export type NoteDraft = NoteInput;
+export interface NoteDraft {
+  title: string;
+  body: string;
+}
 
 /** One message per field that failed its check. */
 export type NoteErrors = Partial<Record<keyof NoteInput, string>>;
 
-export type SaveNoteResult = { ok: true; note: Note } | { ok: false; errors: NoteErrors };
+export type SaveNoteResult =
+  | { ok: true; note: Note }
+  | { ok: false; errors: NoteErrors };

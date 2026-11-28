@@ -5,7 +5,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { notesScreens } from "../client";
 import type { Note } from "../types";
 
-const NOTE: Note = { id: 7, title: "Groceries", body: "Milk and eggs", createdAt: 0, updatedAt: 86_400_000 };
+const NOTE: Note = {
+  id: 7,
+  title: "Example title",
+  body: "Example body",
+  createdAt: 0,
+  updatedAt: 86_400_000,
+};
 
 interface StubbedReply {
   status: number;
@@ -44,7 +50,7 @@ describe("notes screens", () => {
 
     openScreen("/notes");
 
-    const link = await screen.findByRole("link", { name: /Groceries/ });
+    const link = await screen.findByRole("link", { name: /Example title/ });
     expect(link.getAttribute("href")).toBe("/notes/7");
     expect(link.textContent).toContain("1970-01-02");
   });
@@ -57,13 +63,13 @@ describe("notes screens", () => {
     expect(await screen.findByText("No notes yet.")).toBeTruthy();
   });
 
-  it("shows a note's text on its detail screen", async () => {
+  it("shows a note on its detail screen", async () => {
     stubApi({ "GET /api/notes/7": { status: 200, body: NOTE } });
 
     openScreen("/notes/7");
 
-    expect(await screen.findByRole("heading", { name: "Groceries" })).toBeTruthy();
-    expect(screen.getByText("Milk and eggs")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Example title" })).toBeTruthy();
+    expect(screen.getByText("1970-01-02")).toBeTruthy();
   });
 
   it("says so when the note does not exist", async () => {
@@ -75,14 +81,15 @@ describe("notes screens", () => {
   });
 
   it("shows the server's field error and keeps the typed text", async () => {
-    stubApi({ "POST /api/notes": { status: 422, body: { errors: { title: "Give the note a title." } } } });
+    stubApi({ "POST /api/notes": { status: 422, body: { errors: { title: "Title is required." } } } });
     openScreen("/notes/new");
+    const input = screen.getByLabelText("Title") as HTMLInputElement;
 
-    fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Milk" } });
+    fireEvent.change(input, { target: { value: "Typed" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Give the note a title.")).toBeTruthy();
-    expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe("Milk");
+    expect(await screen.findByText("Title is required.")).toBeTruthy();
+    expect(input.value).toBe("Typed");
   });
 
   it("saves a new note and opens it", async () => {
@@ -92,11 +99,20 @@ describe("notes screens", () => {
     });
     openScreen("/notes/new");
 
-    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Groceries" } });
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Example title" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByRole("heading", { name: "Groceries" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Example title" })).toBeTruthy();
     expect(calls).toEqual(["POST /api/notes", "GET /api/notes/7"]);
+  });
+
+  it("opens the edit form with the saved values", async () => {
+    stubApi({ "GET /api/notes/7": { status: 200, body: NOTE } });
+
+    openScreen("/notes/7/edit");
+
+    const input = (await screen.findByLabelText("Title")) as HTMLInputElement;
+    expect(input.value).toBe("Example title");
   });
 
   it("deletes a note and returns to the list", async () => {

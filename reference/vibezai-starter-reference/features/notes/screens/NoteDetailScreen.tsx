@@ -1,18 +1,25 @@
 import { useNavigate } from "react-router";
-import { Button, ButtonLink } from "../../../shared/ui/Button";
+import { formatDate } from "../../../shared/client/format";
+import { Button } from "../../../shared/ui/Button";
+import { ButtonLink } from "../../../shared/ui/ButtonLink";
+import { DetailList, type Detail } from "../../../shared/ui/DetailList";
 import { Loaded } from "../../../shared/ui/Loaded";
 import { PageHeader } from "../../../shared/ui/PageHeader";
 import { notesApi } from "../api";
+import { noteLabels } from "../labels";
 import { notesPaths } from "../paths";
 import type { Note } from "../types";
-import { formatDate } from "./format-date";
 import { NoteMissing } from "./NoteMissing";
 import { useNote } from "./use-note";
 
 export function NoteDetailScreen() {
   const note = useNote();
 
-  return <Loaded state={note}>{(loaded) => (loaded ? <NoteDetail note={loaded} /> : <NoteMissing />)}</Loaded>;
+  return (
+    <Loaded state={note}>
+      {(loaded) => (loaded ? <NoteDetail note={loaded} /> : <NoteMissing />)}
+    </Loaded>
+  );
 }
 
 function NoteDetail({ note }: { note: Note }) {
@@ -38,8 +45,15 @@ function NoteDetail({ note }: { note: Note }) {
       <p className="meta">
         Updated <time>{formatDate(note.updatedAt)}</time>
       </p>
-      <p className="note-body">{note.body}</p>
+      <DetailList details={toNoteDetails(note)} />
       <ButtonLink to={notesPaths.list}>All notes</ButtonLink>
     </>
   );
+}
+
+/** Every value of a note below its heading, with its label. */
+function toNoteDetails(note: Note): Detail[] {
+  return [
+    { label: noteLabels.body, value: note.body },
+  ];
 }

@@ -1,6 +1,7 @@
 import { Loaded } from "../../../shared/ui/Loaded";
 import { notesApi } from "../api";
 import { notesPaths } from "../paths";
+import { toNoteDraft } from "./note-draft";
 import { NoteForm } from "./NoteForm";
 import { NoteMissing } from "./NoteMissing";
 import { useNote } from "./use-note";
@@ -14,7 +15,7 @@ export function EditNoteScreen() {
         loaded ? (
           <NoteForm
             heading="Edit note"
-            initial={{ title: loaded.title, body: loaded.body }}
+            initial={toNoteDraft(loaded)}
             cancelTo={notesPaths.detail(loaded.id)}
             save={(draft) => notesApi.update(loaded.id, draft)}
           />

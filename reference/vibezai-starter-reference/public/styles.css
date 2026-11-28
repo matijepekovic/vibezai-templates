@@ -171,7 +171,7 @@ main {
   font-weight: 600;
 }
 
-.field input,
+.field input:not([type="checkbox"]),
 .field textarea {
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -191,8 +191,26 @@ main {
   font-weight: 400;
 }
 
-.note-body {
+.field.checkbox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.details {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 24px;
+}
+
+.details dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.details dd {
+  margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  margin-bottom: 24px;
 }

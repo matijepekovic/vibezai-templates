@@ -1,17 +1,12 @@
 import { z } from "zod";
-import type { Database, Row } from "../../shared/db";
+import type { Database, Row, SqlValue } from "../../shared/db";
+import { optionalLongText, requiredText } from "../../shared/fields";
+import { noteLabels } from "./labels";
 import type { Note, NoteInput } from "./types";
 
-const TITLE_MAX = 120;
-const BODY_MAX = 10_000;
-
 export const noteInputSchema: z.ZodType<NoteInput, z.ZodTypeDef, unknown> = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Give the note a title.")
-    .max(TITLE_MAX, `Keep the title under ${TITLE_MAX} characters.`),
-  body: z.string().trim().max(BODY_MAX, `Keep the note under ${BODY_MAX} characters.`),
+  title: requiredText(noteLabels.title),
+  body: optionalLongText(noteLabels.body),
 });
 
 interface NoteRow extends Row {
@@ -37,7 +32,8 @@ export function migrateNotes(db: Database): void {
 export function createNotesStore(db: Database) {
   return {
     list(): Note[] {
-      return db.exec<NoteRow>("SELECT * FROM notes ORDER BY updated_at DESC, id DESC").toArray().map(toNote);
+      const rows = db.exec<NoteRow>("SELECT * FROM notes ORDER BY updated_at DESC, id DESC");
+      return rows.toArray().map(toNote);
     },
     find(id: number): Note | undefined {
       return firstNote(db.exec<NoteRow>("SELECT * FROM notes WHERE id = ?", id).toArray());
@@ -45,8 +41,7 @@ export function createNotesStore(db: Database) {
     insert(input: NoteInput, now: number): Note {
       const rows = db.exec<NoteRow>(
         "INSERT INTO notes (title, body, created_at, updated_at) VALUES (?, ?, ?, ?) RETURNING *",
-        input.title,
-        input.body,
+        ...toBindings(input),
         now,
         now,
       );
@@ -55,8 +50,7 @@ export function createNotesStore(db: Database) {
     update(id: number, input: NoteInput, now: number): Note | undefined {
       const rows = db.exec<NoteRow>(
         "UPDATE notes SET title = ?, body = ?, updated_at = ? WHERE id = ? RETURNING *",
-        input.title,
-        input.body,
+        ...toBindings(input),
         now,
         id,
       );
@@ -77,6 +71,14 @@ function requireRow(rows: NoteRow[]): NoteRow {
   const row = rows[0];
   if (!row) throw new Error("The database returned no row for an inserted note.");
   return row;
+}
+
+/** The values of a note in column order, as the database stores them. */
+function toBindings(input: NoteInput): SqlValue[] {
+  return [
+    input.title,
+    input.body,
+  ];
 }
 
 function toNote(row: NoteRow): Note {
