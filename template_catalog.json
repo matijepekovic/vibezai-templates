@@ -24,7 +24,6 @@
     "frameworks": [
       "cloudflare",
       "hono",
-      "ky",
       "react",
       "typescript",
       "vite",
