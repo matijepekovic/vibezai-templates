@@ -21,6 +21,7 @@ const SERVER_CODE = {
     "**/shared/feature",
     "**/shared/fields",
     "**/shared/json",
+    "**/shared/platform",
     "**/shared/validation",
     "./index",
     "./server/*",

@@ -79,6 +79,22 @@ main {
   font-size: 0.875rem;
 }
 
+.made-with {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 16px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.made-with:hover {
+  color: var(--text);
+}
+
 .page-header {
   display: flex;
   align-items: center;
