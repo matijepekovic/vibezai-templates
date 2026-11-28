@@ -40,6 +40,14 @@ A feature that stores nothing, or does not fit that shape, is written by hand:
 - `migrate` runs on every start. Use `CREATE TABLE IF NOT EXISTS`.
 - Check input with a Zod schema in `data.ts`, built from the checks in `shared/fields.ts` (`requiredText`, `optionalNumber`, `yesNo` and the rest). Do not declare databases, KV, R2 or Durable Objects in `wrangler.jsonc`.
 
+## Workers AI
+
+- A feature's `routes(db, platform)` receives `platform.ai` (`shared/platform.ts`) when the platform switches AI on for the app. Call only `platform.ai.run`, and answer with a clear `{ error }` when `platform.ai` is missing or the call fails.
+
+## Badge
+
+- `app/client.tsx` shows the "Made with" badge on every screen. Its text and link live in `app/made-with.ts`. Keep it.
+
 ## Tests
 
 - Server tests use `createMemoryDatabase()` from `shared/testing/memory-db.ts`. Test the logic directly and the routes with `routes.request(path)`. A test that calls the whole server signs up first with `signUp(server)` from `shared/testing/sign-up.ts` and sends the cookie it returns.
@@ -48,6 +56,6 @@ A feature that stores nothing, or does not fit that shape, is written by hand:
 
 ## Do not change
 
-- `RULES.md`, `wrangler.jsonc`, the `tsconfig.*.json` files, `vitest.config.ts`, `eslint.config.js`, `app/index.ts`, `public/index.html`, `shared/db.ts`, `shared/client/http.ts`, everything in `shared/testing/`, `auth/server/sqlite-dialect.ts`, `auth/server/secret.ts`
+- `RULES.md`, `wrangler.jsonc`, the `tsconfig.*.json` files, `vitest.config.ts`, `eslint.config.js`, `app/index.ts`, `public/index.html`, `shared/db.ts`, `shared/client/http.ts`, `app/made-with.ts`, everything in `shared/testing/`, `auth/server/sqlite-dialect.ts`, `auth/server/secret.ts`
 - The versions of `better-auth`, `kysely` and `zod` in `package.json`. The platform installs one version of each package, and sign-in needs these.
 - Dependencies: only pure JavaScript packages. Nothing that needs a build step, install script or binary file.

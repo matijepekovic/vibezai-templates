@@ -1,4 +1,7 @@
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+import type { ServerFeature } from "../shared/feature";
+import type { Platform } from "../shared/platform";
 import { createMemoryDatabase } from "../shared/testing/memory-db";
 import { signUp } from "../shared/testing/sign-up";
 import { serverFeatures } from "./features.server";
@@ -30,5 +33,22 @@ describe("app server", () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "Not found" });
+  });
+  it("hands what the platform provides to every feature's routes", async () => {
+    const platform: Platform = {};
+    const received: Platform[] = [];
+    const probe: ServerFeature = {
+      name: "probe",
+      migrate: () => undefined,
+      routes: (_db, given) => {
+        received.push(given);
+        return new Hono();
+      },
+    };
+
+    createServer(createMemoryDatabase(), [probe], platform);
+
+    expect(received).toEqual([platform]);
+    expect(received[0]).toBe(platform);
   });
 });
