@@ -11,7 +11,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Dict, List, Any, Optional
+from typing import Any, Callable, Dict, List, Optional
 import yaml
 import argparse
 import re
@@ -422,6 +422,19 @@ class TemplateGenerator:
 
         return True
 
+    def apply_committed_lockfile(self, template_name: str, target_dir: Path) -> None:
+        """Copy definitions/<template>/bun.lock into the build output.
+
+        Lockfiles are ignored by the overlay copy, so the committed one is placed
+        explicitly; --sync-lockfiles refreshes it and --check-lockfiles verifies it.
+        """
+        lock_path = self.definitions_dir / template_name / "bun.lock"
+        if lock_path.exists():
+            shutil.copy2(lock_path, target_dir / "bun.lock")
+            log_info(f"Applied committed lockfile for {template_name}")
+        else:
+            log_warn(f"No committed bun.lock for {template_name}")
+
     def generate_template_from_yaml(self, yaml_file: Path) -> bool:
         """
         Generate a template from YAML configuration.
@@ -479,6 +492,9 @@ class TemplateGenerator:
             if file_patches:
                 if not self.apply_file_patches(target_dir, file_patches):
                     return False
+
+            # Step 6: Ship the committed lockfile so installs are reproducible
+            self.apply_committed_lockfile(template_name, target_dir)
 
             log_info(f"✅ Successfully generated template: {template_name}")
             return True
@@ -816,30 +832,54 @@ class TemplateGenerator:
                 any_failed = True
         return not any_failed
 
+    def _install_lockfile(self, template_name: str, frozen: bool) -> Optional[Path]:
+        """Run `bun install` in build/<template> and return its bun.lock path.
+
+        With frozen=True the committed bun.lock must already match package.json;
+        bun exits non-zero otherwise, so an upload never rewrites lockfiles.
+        """
+        template_dir = self.build_dir / template_name
+        if not template_dir.exists():
+            log_error(f"Build template not found for lockfile step: {template_dir}")
+            return None
+
+        cmd = ["bun", "i", "--ignore-scripts"]
+        if frozen:
+            cmd.append("--frozen-lockfile")
+        log_info(f"Running {' '.join(cmd)} for {template_name} ...")
+        # Capture output to avoid interleaving when run in parallel.
+        # --ignore-scripts avoids slow/failure-prone postinstalls (e.g. esbuild).
+        rc_install, out = self._run_cmd_capture(cmd, template_dir)
+        if rc_install != 0:
+            print(out)
+            log_error(f"bun i failed for {template_name} (exit {rc_install})")
+            return None
+
+        lock_path = template_dir / "bun.lock"
+        if not lock_path.exists():
+            log_error(f"bun.lock not created for {template_name}: {lock_path}")
+            return None
+
+        # Keep build/ lean (it's generated anyway)
+        node_modules_dir = template_dir / "node_modules"
+        if node_modules_dir.exists():
+            try:
+                shutil.rmtree(node_modules_dir)
+            except Exception as e:
+                log_warn(f"Failed to remove node_modules for {template_name}: {e}")
+        return lock_path
+
+    def check_lockfile_for_template(self, template_name: str) -> bool:
+        """Fail when definitions/<template>/bun.lock no longer matches package.json."""
+        return self._install_lockfile(template_name, frozen=True) is not None
+
     def sync_lockfiles_for_template(self, template_name: str) -> bool:
         """Run `bun install` and sync bun.lock back to definitions/<template>/.
 
         This keeps bun.lock in the repo aligned with the generated package.json.
         """
-        template_dir = self.build_dir / template_name
-        if not template_dir.exists():
-            log_error(f"Build template not found for lockfile sync: {template_dir}")
-            return False
-
-        log_info(f"Generating bun.lock for {template_name} ...")
-        # Capture output to avoid interleaving when run in parallel
-        # Use --ignore-scripts to avoid slow/failure-prone postinstalls (e.g. esbuild)
-        rc_install, out = self._run_cmd_capture(
-            ["bun", "i", "--ignore-scripts"], template_dir
-        )
-        if rc_install != 0:
-            print(out)
-            log_error(f"bun i failed for {template_name} (exit {rc_install})")
-            return False
-
-        lock_path = template_dir / "bun.lock"
-        if not lock_path.exists():
-            log_error(f"bun.lock not created for {template_name}: {lock_path}")
+        lock_path = self._install_lockfile(template_name, frozen=False)
+        if lock_path is None:
             return False
 
         definitions_dir = self.definitions_dir / template_name
@@ -854,19 +894,28 @@ class TemplateGenerator:
         except Exception as e:
             log_error(f"Failed to sync bun.lock for {template_name}: {e}")
             return False
-
-        # Keep build/ lean (it's generated anyway)
-        node_modules_dir = template_dir / "node_modules"
-        if node_modules_dir.exists():
-            try:
-                shutil.rmtree(node_modules_dir)
-            except Exception as e:
-                log_warn(f"Failed to remove node_modules for {template_name}: {e}")
-
         return True
+
+    def check_lockfiles_all(
+        self, only_template: Optional[str] = None, jobs: int = 4
+    ) -> bool:
+        return self._run_lockfile_step(
+            self.check_lockfile_for_template, "Checking", only_template, jobs
+        )
 
     def sync_lockfiles_all(
         self, only_template: Optional[str] = None, jobs: int = 4
+    ) -> bool:
+        return self._run_lockfile_step(
+            self.sync_lockfiles_for_template, "Syncing", only_template, jobs
+        )
+
+    def _run_lockfile_step(
+        self,
+        step: Callable[[str], bool],
+        verb: str,
+        only_template: Optional[str],
+        jobs: int,
     ) -> bool:
         names: List[str]
         if only_template:
@@ -880,11 +929,22 @@ class TemplateGenerator:
 
         max_workers = max(1, int(jobs))
         if max_workers == 1 or len(names) == 1:
-            any_failed = False
-            for name in names:
-                if not self.sync_lockfiles_for_template(name):
+            return all([step(name) for name in names])
+
+        log_info(f"{verb} bun.lock in parallel (jobs={max_workers})")
+        any_failed = False
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = {executor.submit(step, name): name for name in names}
+            for future in concurrent.futures.as_completed(futures):
+                name = futures[future]
+                try:
+                    ok = future.result()
+                except Exception as e:
+                    log_error(f"Lockfile step crashed for {name}: {e}")
+                    ok = False
+                if not ok:
                     any_failed = True
-            return not any_failed
+        return not any_failed
 
         log_info(f"Syncing bun.lock in parallel (jobs={max_workers})")
         any_failed = False
@@ -956,6 +1016,11 @@ def main() -> None:
         help="Skip Bun install/lint/build viability checks",
     )
     parser.add_argument(
+        "--check-lockfiles",
+        action="store_true",
+        help="Run bun install --frozen-lockfile per template; fails when a committed bun.lock is out of date",
+    )
+    parser.add_argument(
         "--sync-lockfiles",
         action="store_true",
         help="Run bun install (no scripts) per template and sync bun.lock back into definitions/<template>/",
@@ -1000,10 +1065,16 @@ def main() -> None:
                 if not (ok_diff and ok_bun):
                     log_error("Post-generation verification failed")
                     sys.exit(2)
+            if args.check_lockfiles:
+                ok_locks = generator.check_lockfiles_all(
+                    only_template=args.template, jobs=args.lockfile_jobs
+                )
+                if not ok_locks:
+                    log_error("Lockfile check failed")
+                    sys.exit(2)
             if args.sync_lockfiles:
-                only = args.template
                 ok_locks = generator.sync_lockfiles_all(
-                    only_template=only, jobs=args.lockfile_jobs
+                    only_template=args.template, jobs=args.lockfile_jobs
                 )
                 if not ok_locks:
                     log_error("Lockfile sync failed")
@@ -1026,6 +1097,11 @@ def main() -> None:
                 ok_bun = True if args.no_bun else generator.run_bun_checks_all()
                 if not (ok_diff and ok_bun):
                     log_error("Post-generation verification failed")
+                    sys.exit(2)
+            if args.check_lockfiles:
+                ok_locks = generator.check_lockfiles_all(jobs=args.lockfile_jobs)
+                if not ok_locks:
+                    log_error("Lockfile check failed")
                     sys.exit(2)
             if args.sync_lockfiles:
                 ok_locks = generator.sync_lockfiles_all(jobs=args.lockfile_jobs)
