@@ -1,59 +1,62 @@
 # App rules
 
-Every VibezAI app follows these rules. Read them before changing anything. Rules marked (lint) are checked by `bun run lint`, and a lint failure is a broken build. Rules marked (checked) are also checked by the platform on every commit, and a commit that breaks one is refused.
+Every VibezAI app follows these rules. They are the project-structure rules of [bulletproof-react](https://github.com/alan2207/bulletproof-react) (MIT licence, Copyright (c) 2024 Alan Alickovic), fitted to this starter. Read them before changing anything. The platform saves whatever you write and checks nothing; rules marked (lint) are checked by `bun run lint`, and a lint failure is a broken build.
 
-## Where files go
+## Where each thing goes
 
 ```
-app/        Wiring only: server entry, browser entry, the two feature lists, layout, home and not-found screens
-shared/     Server code any feature may use
+app/        Wiring only: server entry, browser entry, the two feature lists, the layout, the home and not-found screens
+shared/     Code any feature may use
+  (root)    Server helpers: db, feature, fields, json, platform, validation
   client/   Browser helpers: callApi, useLoad, the ClientFeature type
   ui/       Shared React components
   testing/  Test helpers
-features/   One folder per feature
+features/   One folder per feature, holding everything the feature is made of
 public/     Static files served as they are: index.html, styles.css, images
 ```
 
+Code flows one way: `shared/` → `features/` → `app/`.
+
+- `shared/` imports nothing from `features/` or `app/`.
+- A feature imports `shared/` and its own files. Features never import each other, not even through their public files. Code two features need moves to `shared/`. When one feature needs another's service, its `index.ts` takes that service as a parameter and `app/features.server.ts` passes it in: `app/` is the one place that knows every feature.
+- `app/` imports a feature only through its public files, `index.ts` (server) and `client.ts` (browser), and holds no feature code. A new feature is one line in `app/features.server.ts` and one in `app/features.client.ts`.
 - Anything the user can see or save belongs to a feature: its screens, routes, tables and checks all live in `features/<name>/`.
-- `app/` holds no feature code. A new feature is added by one line in `app/features.server.ts` and one in `app/features.client.ts`.
-- Code that two features need moves to `shared/` (server), `shared/client/` (browser helpers) or `shared/ui/` (components). Never copy it.
 - `public/` holds no scripts. React screens are compiled by the platform from `app/client.tsx`.
 - Tests sit next to the code they test.
 
-Every feature folder has the same files. `features/notes` is the finished example; copy its shape.
+### Inside a feature
+
+A feature folder holds only the files it needs. `features/notes` is the finished example with every file, and `create_feature` writes a feature of that shape for any list of fields.
 
 ```
-File           Role      What it holds
-index.ts       entry     Server public file: the only file other server code may import
-client.ts      entry     Browser public file: the only file other browser code may import
-types.ts       contract  Shapes used by both sides, and the store the logic needs. Types only, no code that runs
-labels.ts      contract  Both sides: the label of each field, in one place
-schema.ts      contract  Server: the Zod schema a save must match
-logic.ts       logic     Server: rules and operations, no HTTP and no database
-data.ts        adapter   Server: table and SQL, the store the logic uses
-routes.ts      adapter   Server: JSON routes, mounted at /api/<name>
-api.ts         adapter   Browser: calls to those routes
-paths.ts       ui        Browser: the feature's screen paths
-screens/       ui        Browser: one React screen per file, plus its tests
-<name>.test.ts test      Server tests
+index.ts        Server public file: what app/ imports. Exports the feature and its service
+client.ts       Browser public file: what app/ imports. Exports the screens list
+types.ts        Shapes used by both sides, and the store the logic needs. Types only, no code that runs
+labels.ts       The label of each field, in one place, for both sides
+paths.ts        Browser: the feature's screen paths
+screens/        Browser: one React screen or component per file, plus its tests
+api.ts          Browser: calls to the feature's routes, through callApi
+schema.ts       Server: the Zod schema a save must match
+logic.ts        Server: the rules and operations of the feature
+data.ts         Server: table and SQL, the store the logic uses
+routes.ts       Server: JSON routes, mounted at /api/<name>
+<name>.test.ts  Server tests
 ```
 
-## Who may import whom (checked)
+The server half has three layers, one file each. `routes.ts` takes requests in and sends answers out, and nothing else: it reads the body, calls the logic and picks the status code. `logic.ts` holds the rules and knows nothing about HTTP or the database: it gets its store as a parameter, typed by the store interface in `types.ts`, so it never imports `data.ts`. `data.ts` talks to the database and holds no rules. `routes.ts` and `index.ts` put the layers together: `createNotesService(createNotesStore(db))`.
 
-Inside a feature, a file imports only files of the roles below. `import type` counts.
+### A page with no data
+
+A feature that only shows a page has three files: no table, no routes, no server test.
 
 ```
-contract  imports contract
-logic     imports contract and logic
-ui        imports contract, logic, ui and adapter
-adapter   imports contract, logic, ui and adapter
-entry     imports anything in its own feature
-test      imports anything in its own feature
+features/coaching-programs/
+  client.ts                           exports coachingProgramsScreens
+  paths.ts                            exports coachingProgramsPaths = { home: "/coaching-programs" }
+  screens/CoachingProgramsScreen.tsx  the page
 ```
 
-- `logic.ts` never imports `data.ts`. It receives the store as a parameter, typed by the store interface in `types.ts`. `routes.ts` creates the store and passes it in, and `index.ts` does the same for other features.
-- `shared/` never imports a feature. Only tests import `shared/testing/`.
-- Every file sits in one of the places above. A file anywhere else is refused.
+`client.ts` exports the screens list, and one line in `app/features.client.ts` adds it to the app. There is no `index.ts` because the feature has no server half, so `app/features.server.ts` does not change. The page at `/` is the starter's `app/shell/HomeScreen.tsx`; a feature's screens live under the feature's own path.
 
 ## How files are named
 
@@ -64,7 +67,7 @@ test      imports anything in its own feature
 - Tables and columns are snake_case (`job_quotes`, `created_at`). TypeScript fields are camelCase (`createdAt`). `data.ts` converts between them in one place.
 - A feature's exports start with its name: `quotesFeature`, `quotesScreens`, `quotesApi`, `quotesPaths`, `createQuotesService`.
 
-## Server code never goes in the browser (lint, checked)
+## Server code never goes in the browser (lint)
 
 - Browser files are every `.tsx` file, a feature's `client.ts`, `api.ts`, `paths.ts` and `screens/`, `shared/client/`, and `app/features.client.ts`.
 - Browser files never import `data.ts`, `schema.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `shared/db.ts`, `shared/feature.ts`, `shared/fields.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod` or `cloudflare:*`. They may use `import type`.
@@ -77,22 +80,15 @@ test      imports anything in its own feature
 - Apps have no login. Every visitor can use every screen, unless the person building the app asks for sign-in.
 - Sign-in is added only as the platform's sign-in feature. Never write your own accounts, passwords, sessions, cookies or sign-in screens.
 
-## Features use each other only through their public files (lint, checked)
+## Public files (lint)
 
 - `index.ts` is a feature's public server file and `client.ts` its public browser file. Nothing else in the folder may be imported from outside it.
-- Server code imports another feature as `../<name>`. Browser code imports it as `../<name>/client`.
+- `app/features.server.ts` imports a feature as `../features/<name>`, and `app/features.client.ts` as `../features/<name>/client`.
 - Inside a feature, files import each other with relative paths.
-- Export only what other code needs. Everything else stays private to the folder.
+- Export only what `app/` needs. Everything else stays private to the folder.
 - Every export in `index.ts` and `client.ts` has a one-line comment: what it does, what it changes, and who may call it.
-- A feature never reads or writes another feature's tables. It calls that feature's service.
-- No import cycles between features or between files (checked). If two features need each other, move the shared part to `shared/` or to a new feature.
-
-## How the platform checks this
-- Every commit and every deploy runs the platform's check first. It reads the real imports of every file.
-- It checks where each file sits, public files, who may import whom, import cycles, server code in the browser, and the 300 and 50 line limits.
-- A refused commit lists each problem with its rule, file, line and fix. Fix them and commit again. The last good commit stays as it was.
-- The check is part of the platform, not of this app. Editing `eslint.config.js` or this file does not change it.
-- New files are written with `write_unit`, which picks the path from the feature, the role and the name.
+- A feature never reads or writes another feature's tables.
+- No import cycles between files. If two files need each other, move the shared part to a third.
 
 ## Clean code, in our words
 
@@ -103,7 +99,7 @@ test      imports anything in its own feature
 - No abbreviations except `id`, `url` and `api`. A one-letter name is fine only in a loop of a few lines.
 
 ### Functions
-- Under 50 lines (lint, checked), and most under 20. One job each: if describing it needs "and", split it.
+- Under 50 lines (lint), and most under 20. One job each: if describing it needs "and", split it.
 - Three parameters at most. Beyond that, pass one object.
 - No true/false parameter that switches what a function does. Write two functions.
 - Return early on bad input instead of nesting. No more than three levels of indentation inside a function.
@@ -114,7 +110,7 @@ test      imports anything in its own feature
 - No commented-out code, no TODOs, no notes about what changed. Git keeps the history.
 
 ### Layout
-- Files under 300 lines (lint, checked). Split by job before they get close.
+- Files under 300 lines (lint). Split by job before they get close.
 - A file reads top to bottom: imports, constants, exports, then the private helpers they use.
 - One exported component per `.tsx` file. Small private parts may sit below it.
 - Numbers and status codes get named constants: `const INVALID = 422`.
