@@ -23,3 +23,12 @@ export type NoteErrors = Partial<Record<keyof NoteInput, string>>;
 export type SaveNoteResult =
   | { ok: true; note: Note }
   | { ok: false; errors: NoteErrors };
+
+/** How the notes logic reads and saves notes. data.ts provides it. */
+export interface NotesStore {
+  list(): Note[];
+  find(id: number): Note | undefined;
+  insert(input: NoteInput, now: number): Note;
+  update(id: number, input: NoteInput, now: number): Note | undefined;
+  remove(id: number): boolean;
+}

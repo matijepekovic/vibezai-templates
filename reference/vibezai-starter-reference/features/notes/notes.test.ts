@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Database } from "../../shared/db";
 import { createMemoryDatabase } from "../../shared/testing/memory-db";
-import { migrateNotes } from "./data";
+import { createNotesStore, migrateNotes } from "./data";
 import { createNotesService, type NotesService } from "./logic";
 import { notesRoutes } from "./routes";
 import type { NoteDraft, NoteInput } from "./types";
@@ -38,7 +38,7 @@ describe("notes logic", () => {
 
   beforeEach(() => {
     clock = 1_000;
-    notes = createNotesService(db, () => clock);
+    notes = createNotesService(createNotesStore(db), () => clock);
   });
 
   it("creates a note with checked values and timestamps", () => {
