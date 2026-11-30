@@ -1,13 +1,5 @@
-import { z } from "zod";
 import type { Database, Row, SqlValue } from "../../shared/db";
-import { optionalLongText, requiredText } from "../../shared/fields";
-import { noteLabels } from "./labels";
-import type { Note, NoteInput } from "./types";
-
-export const noteInputSchema: z.ZodType<NoteInput, unknown> = z.object({
-  title: requiredText(noteLabels.title),
-  body: optionalLongText(noteLabels.body),
-});
+import type { Note, NoteInput, NotesStore } from "./types";
 
 interface NoteRow extends Row {
   id: number;
@@ -29,7 +21,7 @@ export function migrateNotes(db: Database): void {
   `);
 }
 
-export function createNotesStore(db: Database) {
+export function createNotesStore(db: Database): NotesStore {
   return {
     list(): Note[] {
       const rows = db.exec<NoteRow>("SELECT * FROM notes ORDER BY updated_at DESC, id DESC");

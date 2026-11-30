@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Database } from "../../shared/db";
 import { parseId, readDraft } from "../../shared/json";
+import { createNotesStore } from "./data";
 import { createNotesService } from "./logic";
 
 const DRAFT_FIELDS = { text: ["title", "body"], flags: [] } as const;
@@ -11,7 +12,7 @@ const INVALID = 422;
 
 /** JSON routes for notes, mounted at /api/notes. */
 export function notesRoutes(db: Database): Hono {
-  const notes = createNotesService(db);
+  const notes = createNotesService(createNotesStore(db));
   const routes = new Hono();
   const notFound = { error: "Note not found" };
 

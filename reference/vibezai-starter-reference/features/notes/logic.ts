@@ -1,15 +1,12 @@
-import type { Database } from "../../shared/db";
 import { toFieldErrors } from "../../shared/validation";
-import { createNotesStore, noteInputSchema } from "./data";
-import type { Note, NoteDraft, NoteErrors, NoteInput, SaveNoteResult } from "./types";
+import { noteInputSchema } from "./schema";
+import type { Note, NoteDraft, NoteErrors, NoteInput, NotesStore, SaveNoteResult } from "./types";
 
 export type NotesService = ReturnType<typeof createNotesService>;
 
 type Checked = { ok: true; input: NoteInput } | { ok: false; errors: NoteErrors };
 
-export function createNotesService(db: Database, now: () => number = Date.now) {
-  const store = createNotesStore(db);
-
+export function createNotesService(store: NotesStore, now: () => number = Date.now) {
   return {
     list: (): Note[] => store.list(),
     get: (id: number): Note | undefined => store.find(id),

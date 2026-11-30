@@ -1,6 +1,6 @@
 # App rules
 
-Every VibezAI app follows these rules. Read them before changing anything. Rules marked (lint) are checked by `bun run lint`, and a lint failure is a broken build.
+Every VibezAI app follows these rules. Read them before changing anything. Rules marked (lint) are checked by `bun run lint`, and a lint failure is a broken build. Rules marked (checked) are also checked by the platform on every commit, and a commit that breaks one is refused.
 
 ## Where files go
 
@@ -23,18 +23,37 @@ public/     Static files served as they are: index.html, styles.css, images
 Every feature folder has the same files. `features/notes` is the finished example; copy its shape.
 
 ```
-index.ts       Server public file: the only file other server code may import
-client.ts      Browser public file: the only file other browser code may import
-types.ts       Shapes used by both sides. Types only, no code that runs
-labels.ts      Both sides: the label of each field, in one place
-data.ts        Server: Zod schema, table and SQL
-logic.ts       Server: rules and operations, no HTTP
-routes.ts      Server: JSON routes, mounted at /api/<name>
-api.ts         Browser: calls to those routes
-paths.ts       Browser: the feature's screen paths
-screens/       Browser: one React screen per file, plus its tests
-<name>.test.ts Server tests
+File           Role      What it holds
+index.ts       entry     Server public file: the only file other server code may import
+client.ts      entry     Browser public file: the only file other browser code may import
+types.ts       contract  Shapes used by both sides, and the store the logic needs. Types only, no code that runs
+labels.ts      contract  Both sides: the label of each field, in one place
+schema.ts      contract  Server: the Zod schema a save must match
+logic.ts       logic     Server: rules and operations, no HTTP and no database
+data.ts        adapter   Server: table and SQL, the store the logic uses
+routes.ts      adapter   Server: JSON routes, mounted at /api/<name>
+api.ts         adapter   Browser: calls to those routes
+paths.ts       ui        Browser: the feature's screen paths
+screens/       ui        Browser: one React screen per file, plus its tests
+<name>.test.ts test      Server tests
 ```
+
+## Who may import whom (checked)
+
+Inside a feature, a file imports only files of the roles below. `import type` counts.
+
+```
+contract  imports contract
+logic     imports contract and logic
+ui        imports contract, logic, ui and adapter
+adapter   imports contract, logic, ui and adapter
+entry     imports anything in its own feature
+test      imports anything in its own feature
+```
+
+- `logic.ts` never imports `data.ts`. It receives the store as a parameter, typed by the store interface in `types.ts`. `routes.ts` creates the store and passes it in, and `index.ts` does the same for other features.
+- `shared/` never imports a feature. Only tests import `shared/testing/`.
+- Every file sits in one of the places above. A file anywhere else is refused.
 
 ## How files are named
 
@@ -45,10 +64,10 @@ screens/       Browser: one React screen per file, plus its tests
 - Tables and columns are snake_case (`job_quotes`, `created_at`). TypeScript fields are camelCase (`createdAt`). `data.ts` converts between them in one place.
 - A feature's exports start with its name: `quotesFeature`, `quotesScreens`, `quotesApi`, `quotesPaths`, `createQuotesService`.
 
-## Server code never goes in the browser (lint)
+## Server code never goes in the browser (lint, checked)
 
 - Browser files are every `.tsx` file, a feature's `client.ts`, `api.ts`, `paths.ts` and `screens/`, `shared/client/`, and `app/features.client.ts`.
-- Browser files never import `data.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `shared/db.ts`, `shared/feature.ts`, `shared/fields.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod` or `cloudflare:*`. They may use `import type`.
+- Browser files never import `data.ts`, `schema.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `shared/db.ts`, `shared/feature.ts`, `shared/fields.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod` or `cloudflare:*`. They may use `import type`.
 - The browser talks to the server only through the feature's `api.ts`, which uses `callApi`. Never call `fetch` with a hard-coded path: previews run under a path prefix that `callApi` handles.
 - The server decides what is valid. A rejected save answers 422 with `{ errors }`, and the form shows each message under its field.
 - Keys and secrets never go in browser code or in any committed file.
@@ -58,7 +77,7 @@ screens/       Browser: one React screen per file, plus its tests
 - Apps have no login. Every visitor can use every screen, unless the person building the app asks for sign-in.
 - Sign-in is added only as the platform's sign-in feature. Never write your own accounts, passwords, sessions, cookies or sign-in screens.
 
-## Features use each other only through their public files (lint)
+## Features use each other only through their public files (lint, checked)
 
 - `index.ts` is a feature's public server file and `client.ts` its public browser file. Nothing else in the folder may be imported from outside it.
 - Server code imports another feature as `../<name>`. Browser code imports it as `../<name>/client`.
@@ -66,7 +85,14 @@ screens/       Browser: one React screen per file, plus its tests
 - Export only what other code needs. Everything else stays private to the folder.
 - Every export in `index.ts` and `client.ts` has a one-line comment: what it does, what it changes, and who may call it.
 - A feature never reads or writes another feature's tables. It calls that feature's service.
-- No import cycles. If two features need each other, move the shared part to `shared/` or to a new feature.
+- No import cycles between features or between files (checked). If two features need each other, move the shared part to `shared/` or to a new feature.
+
+## How the platform checks this
+- Every commit and every deploy runs the platform's check first. It reads the real imports of every file.
+- It checks where each file sits, public files, who may import whom, import cycles, server code in the browser, and the 300 and 50 line limits.
+- A refused commit lists each problem with its rule, file, line and fix. Fix them and commit again. The last good commit stays as it was.
+- The check is part of the platform, not of this app. Editing `eslint.config.js` or this file does not change it.
+- New files are written with `write_unit`, which picks the path from the feature, the role and the name.
 
 ## Clean code, in our words
 
@@ -77,7 +103,7 @@ screens/       Browser: one React screen per file, plus its tests
 - No abbreviations except `id`, `url` and `api`. A one-letter name is fine only in a loop of a few lines.
 
 ### Functions
-- Under 50 lines (lint), and most under 20. One job each: if describing it needs "and", split it.
+- Under 50 lines (lint, checked), and most under 20. One job each: if describing it needs "and", split it.
 - Three parameters at most. Beyond that, pass one object.
 - No true/false parameter that switches what a function does. Write two functions.
 - Return early on bad input instead of nesting. No more than three levels of indentation inside a function.
@@ -88,21 +114,21 @@ screens/       Browser: one React screen per file, plus its tests
 - No commented-out code, no TODOs, no notes about what changed. Git keeps the history.
 
 ### Layout
-- Files under 300 lines (lint). Split by job before they get close.
+- Files under 300 lines (lint, checked). Split by job before they get close.
 - A file reads top to bottom: imports, constants, exports, then the private helpers they use.
 - One exported component per `.tsx` file. Small private parts may sit below it.
 - Numbers and status codes get named constants: `const INVALID = 422`.
 
 ### Design
-- Each file has one job: `data.ts` stores, `logic.ts` decides, `routes.ts` speaks HTTP, `api.ts` calls the server, screens show things.
-- `logic.ts` knows nothing about HTTP. `routes.ts` holds no business rules. Screens hold no rules beyond what to show.
+- Each file has one job: `schema.ts` describes a valid save, `data.ts` stores, `logic.ts` decides, `routes.ts` speaks HTTP, `api.ts` calls the server, screens show things.
+- `logic.ts` knows nothing about HTTP or the database. `routes.ts` holds no business rules. Screens hold no rules beyond what to show.
 - Reuse before writing: `shared/ui/`, the field checks in `shared/fields.ts`, `useLoad`, `Loaded`, `callApi`, and the notes feature's patterns.
 - Pass in what a function depends on (`db`, `now`) instead of reaching for globals, so tests can swap it.
 - Add an npm package only when the starter cannot do the job, and only a pure JavaScript one.
 
 ### Objects and data
 - Data shapes are plain types in `types.ts`. Services are plain objects returned by a `create...` function. `App` is the only class.
-- Check every input once, at the edge, with the Zod schema in `data.ts`, built from the checks in `shared/fields.ts`. Past that point, trust the type.
+- Check every input once, at the edge, with the Zod schema in `schema.ts`, built from the checks in `shared/fields.ts`. Past that point, trust the type.
 - Expected failures are results, not exceptions: `{ ok: false, errors }` for a rejected save, `undefined` for a missing record. Throw only for bugs.
 - No `any` (lint). Use `unknown` and narrow it.
 - Never change an argument in place. Return a new value.
