@@ -1,6 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Hono } from "hono";
-import type { AuthEnv } from "../auth";
 import { serverFeatures } from "./features.server";
 import { createServer } from "./server";
 
@@ -11,7 +10,7 @@ interface AppEnv {
 
 /** The app's single backend object. The platform sends every request that is not a static file here. */
 export class App extends DurableObject<AppEnv> {
-  private readonly server: Hono<AuthEnv>;
+  private readonly server: Hono;
 
   constructor(ctx: DurableObjectState, env: AppEnv) {
     super(ctx, env);

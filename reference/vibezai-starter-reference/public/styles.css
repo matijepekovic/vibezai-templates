@@ -56,14 +56,6 @@ a {
   margin-right: 12px;
 }
 
-.site-nav .account {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-  color: var(--muted);
-}
-
 main {
   flex: 1;
   width: 100%;
