@@ -13,5 +13,5 @@ Built with:
 - React 19 screens with React Router, compiled by the platform from `app/client.tsx`
 - Hono JSON routes inside one `App` Durable Object
 - The app's own SQLite database, Zod validation, plain CSS
-- Sign-in with email and password (Better Auth), with accounts stored in the app's own database
+- No login: every visitor can use the app, and the person building it owns it through VibezAI
 - One folder per feature under `features/`, with a public `index.ts` (server) and `client.ts` (browser)

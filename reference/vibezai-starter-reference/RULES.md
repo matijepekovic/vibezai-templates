@@ -6,7 +6,6 @@ Every VibezAI app follows these rules. Read them before changing anything. Rules
 
 ```
 app/        Wiring only: server entry, browser entry, the two feature lists, layout, home and not-found screens
-auth/       Sign-in: accounts, the check that runs before every server route, and the sign-in screens
 shared/     Server code any feature may use
   client/   Browser helpers: callApi, useLoad, the ClientFeature type
   ui/       Shared React components
@@ -48,21 +47,16 @@ screens/       Browser: one React screen per file, plus its tests
 
 ## Server code never goes in the browser (lint)
 
-- Browser files are every `.tsx` file, a feature's `client.ts`, `api.ts`, `paths.ts` and `screens/`, `shared/client/`, `app/features.client.ts`, and `auth/client.ts`, `auth/api.ts` and `auth/screens/`.
-- Browser files never import `data.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `auth/index.ts`, `auth/server/`, `auth/settings.ts`, `shared/db.ts`, `shared/feature.ts`, `shared/fields.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod`, `better-auth`, `kysely` or `cloudflare:*`. They may use `import type`.
+- Browser files are every `.tsx` file, a feature's `client.ts`, `api.ts`, `paths.ts` and `screens/`, `shared/client/`, and `app/features.client.ts`.
+- Browser files never import `data.ts`, `logic.ts`, `routes.ts`, a feature's `index.ts`, `shared/db.ts`, `shared/feature.ts`, `shared/fields.ts`, `shared/json.ts`, `shared/validation.ts`, `hono`, `zod` or `cloudflare:*`. They may use `import type`.
 - The browser talks to the server only through the feature's `api.ts`, which uses `callApi`. Never call `fetch` with a hard-coded path: previews run under a path prefix that `callApi` handles.
 - The server decides what is valid. A rejected save answers 422 with `{ errors }`, and the form shows each message under its field.
 - Keys and secrets never go in browser code or in any committed file.
 
 ## Sign-in
 
-- Nobody uses the app without signing in. `requireUser` in `auth/index.ts` runs before every feature route and answers 401 to a request with no session. Never mount a route in front of it.
-- A feature route reads the signed-in user with `c.get("user")`: `id`, `name` and `email`. A screen reads it with `useSignedIn()` from `auth/client`, which also gives `signOut`.
-- The first person to sign up owns the app, and after that sign-up is closed. Set `ANYONE_CAN_SIGN_UP` in `auth/settings.ts` to `true` only when the user asks for an app that many people join, and then store the user's id on every record and show each person only their own.
-- Sign-in is the Better Auth library, set up in `auth/server/accounts.ts`. Never write your own password, session or cookie code, and change sign-in only in that file.
-- Accounts live in the app's own SQLite, in the tables `user`, `session`, `account`, `verification` and `auth_secret`. Features never read or write them.
-- `wrangler.jsonc` keeps `"compatibility_flags": ["nodejs_compat"]`. Sign-in does not run without it.
-- A test that calls the whole server signs up first: `signUp(server)` from `shared/testing/sign-up.ts` returns the cookie to send.
+- Apps have no login. Every visitor can use every screen, unless the person building the app asks for sign-in.
+- Sign-in is added only as the platform's sign-in feature. Never write your own accounts, passwords, sessions, cookies or sign-in screens.
 
 ## Features use each other only through their public files (lint)
 
