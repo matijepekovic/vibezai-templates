@@ -5,7 +5,7 @@ Every VibezAI app follows these rules. They are the project-structure rules of [
 ## Where each thing goes
 
 ```
-app/        Wiring only: server entry, browser entry, the two feature lists, the layout, the home and not-found screens
+app/        Wiring only: server entry, browser entry, the two feature lists, the page list, the layout, the home and not-found screens
 shared/     Code any feature may use
   (root)    Server helpers: db, feature, fields, json, platform, validation
   client/   Browser helpers: callApi, useLoad, the ClientFeature type
@@ -20,6 +20,7 @@ Code flows one way: `shared/` → `features/` → `app/`.
 - `shared/` imports nothing from `features/` or `app/`.
 - A feature imports `shared/` and its own files. Features never import each other, not even through their public files. Code two features need moves to `shared/`. When one feature needs another's service, its `index.ts` takes that service as a parameter and `app/features.server.ts` passes it in: `app/` is the one place that knows every feature.
 - `app/` imports a feature only through its public files, `index.ts` (server) and `client.ts` (browser), and holds no feature code. A new feature is one line in `app/features.server.ts` and one in `app/features.client.ts`.
+- `app/flow.json` is the page list: every screen, and every button that opens another screen, by screen id. Change the list first, then write the code to match. A link takes its path from the feature's `paths.ts`, or from `<name>Screens.path` in `app/`, never from pieces or from a list by position. After each commit the platform names every place the list and the code disagree.
 - Anything the user can see or save belongs to a feature: its screens, routes, tables and checks all live in `features/<name>/`.
 - `public/` holds no scripts. React screens are compiled by the platform from `app/client.tsx`.
 - Tests sit next to the code they test.

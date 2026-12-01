@@ -13,7 +13,7 @@ export function buildScreenRoutes(features: readonly ClientFeature[]): RouteObje
     {
       element: <Layout features={features} />,
       children: [
-        { index: true, element: <HomeScreen features={features} /> },
+        { index: true, element: <HomeScreen /> },
         ...featureRoutes,
         { path: "*", element: <NotFoundScreen /> },
       ],

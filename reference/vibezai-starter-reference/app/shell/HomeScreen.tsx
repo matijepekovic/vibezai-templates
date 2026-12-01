@@ -1,24 +1,16 @@
-import { Link } from "react-router";
-import type { ClientFeature } from "../../shared/client/feature";
+import { notesScreens } from "../../features/notes/client";
+import { ButtonLink } from "../../shared/ui/ButtonLink";
 import { PageHeader } from "../../shared/ui/PageHeader";
 
-interface HomeScreenProps {
-  features: readonly ClientFeature[];
-}
-
-export function HomeScreen({ features }: HomeScreenProps) {
+/** The page at /. Replace its text and its buttons with the app's own; each button that opens a screen is listed in app/flow.json. */
+export function HomeScreen() {
   return (
     <>
       <PageHeader title="Home" />
-      <ul className="card-list">
-        {features.map((feature) => (
-          <li key={feature.name}>
-            <Link className="card" to={feature.path}>
-              {feature.title}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <p>This app starts with notes. Open them, or ask for the features you need.</p>
+      <ButtonLink to={notesScreens.path} kind="primary">
+        Open notes
+      </ButtonLink>
     </>
   );
 }
