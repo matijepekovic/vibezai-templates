@@ -1,0 +1,57 @@
+{
+  "screens": [
+    {
+      "id": "home",
+      "title": "Home",
+      "route": "/",
+      "kind": "page",
+      "buttons": [{ "label": "Open notes", "to": "notes" }]
+    },
+    {
+      "id": "notes",
+      "title": "Notes",
+      "route": "/notes",
+      "kind": "list",
+      "buttons": [
+        { "label": "New note", "to": "new-note" },
+        { "label": "Each note", "to": "note" }
+      ]
+    },
+    {
+      "id": "new-note",
+      "title": "New note",
+      "route": "/notes/new",
+      "kind": "form",
+      "buttons": [
+        { "label": "Save", "to": "note" },
+        { "label": "Cancel", "to": "notes" }
+      ]
+    },
+    {
+      "id": "note",
+      "title": "Note",
+      "route": "/notes/:id",
+      "kind": "detail",
+      "buttons": [
+        { "label": "Edit", "to": "edit-note" },
+        { "label": "Delete", "to": "notes" },
+        { "label": "All notes", "to": "notes" }
+      ]
+    },
+    {
+      "id": "edit-note",
+      "title": "Edit note",
+      "route": "/notes/:id/edit",
+      "kind": "form",
+      "buttons": [
+        { "label": "Save", "to": "note" },
+        { "label": "Cancel", "to": "note" },
+        { "label": "All notes", "to": "notes" }
+      ]
+    }
+  ],
+  "shell": [
+    { "label": "My App", "to": "home" },
+    { "label": "Notes", "to": "notes" }
+  ]
+}
