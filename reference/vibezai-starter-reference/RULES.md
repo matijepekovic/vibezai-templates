@@ -1,6 +1,6 @@
 # App rules
 
-Every VibezAI app follows these rules. They are the project-structure rules of [bulletproof-react](https://github.com/alan2207/bulletproof-react) (MIT licence, Copyright (c) 2024 Alan Alickovic), fitted to this starter. Read them before changing anything. The platform saves whatever you write and checks nothing; rules marked (lint) are checked by `bun run lint`, and a lint failure is a broken build.
+Every VibezAI app follows these rules. They are the project-structure rules of [bulletproof-react](https://github.com/alan2207/bulletproof-react) (MIT licence, Copyright (c) 2024 Alan Alickovic), fitted to this starter. Read them before changing anything. The platform saves whatever you write, then checks every change at the end of your turn: the build, types, lint, tests, these rules, and that dead code, copied code, big files and untyped values did not grow. A change that fails a check stays on its own branch, the app is left as it was, and the errors come back to you to fix. Rules marked (lint) are also checked by `bun run lint`.
 
 ## Where each thing goes
 
