@@ -137,6 +137,7 @@ features/coaching-programs/
 - Server tests use `createMemoryDatabase()`. Screen tests start with `// @vitest-environment jsdom` and stub `fetch` with `stubApi` from `shared/testing/stub-api.ts`. No network, and pass a fixed `now` instead of the real clock.
 - Each test builds its own data and passes on its own.
 - A bug fix starts with a test that fails without the fix.
+- Tests under `tests/locked/` are written by the platform from the user's request, before the code. Read them and make the code pass them. Nobody edits or deletes them in a change; only a new request replaces them.
 - `bun run test`, `bun run typecheck` and `bun run lint` pass before every deploy.
 
 ### Warning signs
