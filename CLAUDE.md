@@ -244,7 +244,7 @@ R2_BUCKET_NAME=your-production-bucket bash deploy_templates.sh
 
 ### Uploading to R2
 
-Templates are uploaded from a local machine with `bun run templates:upload` in the `vibezai` repository. There is no GitHub Action. See `DEPLOYMENT_SETUP.md`.
+Templates are uploaded by the platform's deploy: `bun run deploy` in the `vibezai` repository fetches this repository and runs `deploy_templates.sh`. There is no GitHub Action and no separate upload command. See `DEPLOYMENT_SETUP.md`.
 
 ## Architecture Patterns
 
