@@ -27,4 +27,4 @@ bun run build && bun run lint                            # Build and lint
 - **NEVER edit** `build/` directly - changes lost on regeneration. Edit `reference/` or `definitions/`
 - **NEVER modify** `worker/core-utils.ts` - marked DO NOT TOUCH, breaks DO functionality
 - **Always verify** after changes: `--verify --diffs` to catch unintended changes
-- Only Vite templates active (next-reference and minimal-js-reference are disabled)
+- Only `vibezai-starter` is active. The other ten templates are disabled in their definitions (`disabled: true`) and kept for a later template library

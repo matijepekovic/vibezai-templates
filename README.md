@@ -60,7 +60,7 @@ Templates are generated dynamically from:
 
 The generator copies the base reference into `build/<template-name>/` and then applies overlays on top. Finally, it applies excludes and optional `package.json` patches.
 
-Run generation for all templates:
+Run generation for all templates (a definition with `disabled: true` is skipped unless named with `-t`):
 ```bash
 python3 tools/generate_templates.py --clean
 ```
