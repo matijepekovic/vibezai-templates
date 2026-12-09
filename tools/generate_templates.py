@@ -487,9 +487,24 @@ class TemplateGenerator:
             log_error(f"Failed to generate template from {yaml_file}: {e}")
             return False
 
+    def _is_disabled(self, yaml_file: Path) -> bool:
+        """
+        Tell whether a definition is switched off with `disabled: true`.
+
+        A file that cannot be read counts as enabled, so generation reports it.
+        """
+        try:
+            with open(yaml_file, "r", encoding="utf-8") as f:
+                return bool(yaml.safe_load(f).get("disabled", False))
+        except Exception:
+            return False
+
     def generate_all_templates(self) -> bool:
         """
-        Generate all templates from YAML definition files.
+        Generate every template whose YAML definition is not disabled.
+
+        A disabled template is generated only when asked for by name
+        (generate_specific_template).
 
         Returns:
             True if all successful, False if any failed
@@ -501,16 +516,21 @@ class TemplateGenerator:
 
         success_count = 0
         failure_count = 0
+        disabled_count = 0
 
         # Find all YAML template definition files
         for yaml_file in self.definitions_dir.glob("*.yaml"):
-            if self.generate_template_from_yaml(yaml_file):
+            if self._is_disabled(yaml_file):
+                log_info(f"Skipping disabled template: {yaml_file.stem}")
+                disabled_count += 1
+            elif self.generate_template_from_yaml(yaml_file):
                 success_count += 1
             else:
                 failure_count += 1
 
         log_info(
-            f"Template generation complete: {success_count} success, {failure_count} failed"
+            f"Template generation complete: {success_count} success, "
+            f"{failure_count} failed, {disabled_count} disabled"
         )
         return failure_count == 0
 
@@ -917,7 +937,9 @@ def main() -> None:
         help="Root directory containing reference/, definitions/, and build/ folders",
     )
     parser.add_argument(
-        "--template", "-t", help="Generate specific template only (template name)"
+        "--template",
+        "-t",
+        help="Generate specific template only (template name), also when it is disabled",
     )
     parser.add_argument(
         "--clean",

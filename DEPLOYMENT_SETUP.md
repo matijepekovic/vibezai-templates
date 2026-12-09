@@ -15,7 +15,7 @@ From the `vibezai` folder:
 bun run deploy
 ```
 
-Every deploy fetches the latest default branch of this repository into `vibezai/templates`, generates every template into `build/`, writes `template_catalog.json`, zips each template and uploads the zips and the catalog to R2. A change here is live once it is merged and the platform is deployed. The first-time `bun run setup` runs the same script once.
+Every deploy fetches the latest default branch of this repository into `vibezai/templates`, generates every template that is not switched off (`disabled: true` in its definition) into `build/`, writes `template_catalog.json`, zips each generated template and uploads the zips and the catalog to R2. Today that is `vibezai-starter` alone. A change here is live once it is merged and the platform is deployed. The first-time `bun run setup` runs the same script once.
 
 `vibezai/templates` is a cache: each deploy resets it to the default branch, so nothing edited there is kept. That includes the `bun.lock` files in `definitions/`: every run writes them again from a fresh install and does not read them, so the lock file inside an uploaded zip is the one made during that deploy.
 

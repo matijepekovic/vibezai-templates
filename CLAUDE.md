@@ -40,7 +40,9 @@ zips/                   # Packaged templates for distribution
 
 ## Template Types
 
-The repository supports multiple template variations, all generated from shared base references:
+The repository supports multiple template variations, all generated from shared base references.
+
+Only **vibezai-starter** is switched on. The other ten templates carry `disabled: true` in their definition: their files stay in the repository for a later template library, and they are not generated, zipped, uploaded or listed in the catalog unless one is asked for by name (`-t <name>`). Removing that line switches a template back on.
 
 **Vite-based Templates** (use `vite-reference`):
 - **vite-cfagents-runner** - Cloudflare Agents SDK with MCP tool support
@@ -51,7 +53,7 @@ The repository supports multiple template variations, all generated from shared 
 - **minimal-vite** - Minimal Vite starter
 
 **Next.js Templates** (use `next-reference`):
-- **c-code-next-runner** - OpenNext for Cloudflare deployment (currently disabled)
+- **c-code-next-runner** - OpenNext for Cloudflare deployment
 
 **VibezAI Starter** (uses `vibezai-starter-reference`):
 - **vibezai-starter** - The starter every VibezAI app begins from. One folder per feature under `features/`, React screens compiled by the platform from `app/client.tsx`, Hono JSON routes, SQLite storage, and a finished `notes` example. It has no build step of its own. Its tests run with `bun run test` inside `reference/vibezai-starter-reference/`. It holds no `RULES.md`: the platform keeps the one copy and writes it into every app.
@@ -73,7 +75,7 @@ All templates share common patterns:
 ### Template Generation (Most Common)
 
 ```bash
-# Generate all templates from definitions
+# Generate every template that is not disabled
 python3 tools/generate_templates.py --clean
 
 # Generate a specific template
@@ -148,7 +150,7 @@ name: "template-name"
 description: "Short description for catalog"
 base_reference: "vite-reference"  # or "next-reference" or "minimal-js-reference"
 projectType: app  # or "presentation"
-disabled: false   # Set true to exclude from catalog
+disabled: false   # Set true to switch the template off: not generated (unless named with -t), zipped, uploaded or listed in the catalog
 
 # Deep merge patches applied to package.json (optional)
 package_patches:
@@ -232,9 +234,9 @@ LOCAL_R2=true R2_BUCKET_NAME=your-bucket bash deploy_templates.sh
 ### Production Deployment
 
 The `deploy_templates.sh` script handles end-to-end deployment:
-1. Generates all templates into `build/`
+1. Generates every template that is not disabled into `build/`
 2. Creates `template_catalog.json` with metadata
-3. Packages each template as an optimized ZIP (excludes node_modules, .wrangler, dist, etc.)
+3. Packages each generated template as an optimized ZIP (excludes node_modules, .wrangler, dist, etc.), starting from an empty `zips/`
 4. Uploads catalog JSON and all ZIPs to Cloudflare R2 in parallel
 
 ```bash

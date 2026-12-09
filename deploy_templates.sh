@@ -30,7 +30,8 @@ echo "✅ Generated template catalog"
 # Create optimized zip files for templates
 echo "📦 Creating optimized zip files for templates..."
 
-# Create zips directory
+# Start from an empty zips directory, so a zip left by an earlier run is not uploaded again
+rm -rf zips
 mkdir -p zips
 
 # Function to create fast-extracting zip files using Python
