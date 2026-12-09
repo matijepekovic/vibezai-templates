@@ -19,7 +19,7 @@ Every deploy fetches the latest default branch of this repository into `vibezai/
 
 `vibezai/templates` is a cache: each deploy resets it to the default branch, so nothing edited there is kept. That includes the `bun.lock` files in `definitions/`: every run writes them again from a fresh install and does not read them, so the lock file inside an uploaded zip is the one made during that deploy.
 
-If the upload fails, the deploy prints "Templates deployment failed, but continuing with main deployment" and goes on, so look for that line.
+An upload that fails is tried up to three times. If it still fails, the deploy prints "Templates deployment failed, but continuing with main deployment" and goes on, so look for that line.
 
 ## Bucket layout
 

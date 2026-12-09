@@ -110,20 +110,30 @@ fi
 # Upload files to R2
 echo "🚀 Uploading files to $R2_ENDPOINT..."
 
+# How many times an upload is tried before it counts as failed
+UPLOAD_TRIES=3
+
 # Function to upload a file to R2
 upload_to_r2() {
   local file_path="$1"
   local r2_key="$2"
   local description="$3"
-  
+  local try
+
   echo "Uploading: $description"
-  if wrangler r2 object put "${R2_BUCKET_NAME}/$r2_key" --file="$file_path" $R2_FLAGS; then
-    echo "✅ Successfully uploaded $description"
-    return 0
-  else
-    echo "❌ Failed to upload $description"
-    return 1
-  fi
+  for ((try = 1; try <= UPLOAD_TRIES; try++)); do
+    if wrangler r2 object put "${R2_BUCKET_NAME}/$r2_key" --file="$file_path" $R2_FLAGS; then
+      echo "✅ Successfully uploaded $description"
+      return 0
+    fi
+    if ((try < UPLOAD_TRIES)); then
+      echo "Upload of $description failed (try $try of $UPLOAD_TRIES), trying again in $((try * 2)) seconds"
+      sleep $((try * 2))
+    fi
+  done
+
+  echo "❌ Failed to upload $description"
+  return 1
 }
 
 # Upload template catalog JSON and all zip files

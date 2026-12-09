@@ -237,7 +237,7 @@ The `deploy_templates.sh` script handles end-to-end deployment:
 1. Generates every template that is not disabled into `build/`
 2. Creates `template_catalog.json` with metadata
 3. Packages each generated template as an optimized ZIP (excludes node_modules, .wrangler, dist, etc.), starting from an empty `zips/`
-4. Uploads catalog JSON and all ZIPs to Cloudflare R2 in parallel
+4. Uploads catalog JSON and all ZIPs to Cloudflare R2 in parallel, trying each upload up to three times
 
 ```bash
 # Production deployment (requires Wrangler authentication)
