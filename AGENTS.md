@@ -3,7 +3,7 @@
 ## Build Commands
 ```bash
 python3 tools/generate_templates.py --clean              # Generate all templates
-python3 tools/generate_templates.py --clean --sync-lockfiles  # Regenerate bun.lock into definitions/
+python3 tools/generate_templates.py --clean --sync-lockfiles  # Refresh bun.lock into definitions/ (commit the result; uploads only check them)
 python3 tools/generate_templates.py -t <name> --verify --diffs --no-bun  # Single template
 cd build/<template> && bun install && bun run dev        # Dev server (port 3000)
 bun run build && bun run lint                            # Build and lint
